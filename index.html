@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2a1620">
+<title>Gate Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff7fa;--card:#fff;--ink:#2a1620;--soft:#7a5868;--hair:#f1dce5;--acc:#d6407a;--hi:#ffe4ee;--ok:#1f9d6b;--warn:#d98a1c;--bad:#d12e5f;
+--grad:linear-gradient(135deg,#ffc2d9,#ee6fa0 35%,#c2275f 65%,#f59bbd);--caps:"Playfair Display",Georgia,serif;--sans:"Montserrat",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#160a11;--card:#22111a;--ink:#ffeaf2;--soft:#d9aabf;--hair:#442234;--hi:#4a2438;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:.9rem;line-height:1.5;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:.9em 1.6em;border-radius:999px;font-weight:600;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn-acc{background:var(--grad);color:#fff}
+.btn-line{border:1px solid var(--acc);color:var(--acc)}
+.in{width:100%;padding:.9em 1em;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--hair);border-radius:10px;outline:none}
+.in:focus{border-color:var(--acc)}
+.muted{color:var(--soft);font-size:.78rem}
+
+/* sign in */
+#login{min-height:100svh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0,var(--hi),transparent 70%)}
+.lb{width:min(400px,100%);background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:32px 28px;text-align:center;box-shadow:0 30px 60px -36px rgba(143,31,76,.4)}
+.lb h1{font:500 1.05rem var(--caps);letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px}
+.lb p{margin-bottom:20px}
+.lb .in{margin-bottom:12px}
+.lb .msg{color:var(--bad);font-size:.8rem;min-height:1.3em;margin-bottom:10px}
+
+/* scanner */
+#app{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.top b{display:block;font:700 1.05rem var(--caps)}
+.top small{color:var(--soft);font-size:.7rem}
+.top button{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);text-decoration:underline}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--hair);border-radius:12px;padding:12px 8px;text-align:center}
+.stat small{display:block;font-size:.52rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.stat b{font:500 1.6rem/1.2 var(--caps)}
+.stat.hl b{color:var(--acc)}
+.vwrap{position:relative;width:100%;aspect-ratio:1;background:#1b1016;border-radius:14px;overflow:hidden}
+.vwrap video{width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.row .btn{flex:none}
+.sync{margin-top:14px;text-align:center}
+
+/* full-screen result */
+.gov{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  height:100vh;height:100dvh;overflow-y:auto;text-align:center;color:#fff;background:#2a1620;
+  padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.gov.valid{background:var(--ok)}.gov.used{background:var(--warn)}.gov.invalid,.gov.declined{background:var(--bad)}
+.gov .ic{font-size:clamp(5rem,28vw,9rem);line-height:1}
+.gov .t{font:700 clamp(2rem,10vw,3.4rem)/1.1 var(--caps);word-break:break-word}
+.gov .s{font-size:clamp(1.1rem,5vw,1.5rem);opacity:.95}
+.gov .go{margin-top:18px;width:100%;max-width:420px;min-height:64px;border-radius:999px;background:#fff;color:#2a1620;font:700 1rem var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.gov .undo{padding:10px 16px;color:#fff;text-decoration:underline;font:600 .8rem var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:.9em 1.4em;border-radius:999px;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:all .4s;z-index:300;pointer-events:none;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="lb" id="form">
+    <h1>Gate Scanner</h1>
+    <p class="muted">Enter the password the event planner gave you.</p>
+    <input class="in" id="pw" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="off" required>
+    <div class="msg" id="lmsg" role="alert"></div>
+    <button class="btn btn-acc" style="width:100%" id="lbtn" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="top">
+    <div><b id="evName"></b><small id="scName"></small></div>
+    <button type="button" id="out">Sign out</button>
+  </div>
+  <div class="stats">
+    <div class="stat hl"><small>People inside</small><b id="sIn">0</b></div>
+    <div class="stat"><small>Expected</small><b id="sExp">0</b></div>
+    <div class="stat"><small>Passes scanned</small><b id="sPass">0</b></div>
+  </div>
+  <div class="vwrap"><video id="vid" playsinline muted></video><div class="frame"></div></div>
+  <div class="row"><button class="btn btn-acc" id="camBtn" type="button" style="width:100%">Start camera</button></div>
+  <div class="row">
+    <input class="in" id="manual" placeholder="Or type the pass code" autocapitalize="characters" autocomplete="off" spellcheck="false">
+    <button class="btn btn-line" id="manualGo" type="button">Check</button>
+  </div>
+  <p class="muted sync" id="syncNote"></p>
+</div>
+
+<div class="gov" id="gov" hidden role="alertdialog" aria-live="assertive">
+  <div class="ic" id="gIc"></div><div class="t" id="gT"></div><div class="s" id="gS"></div>
+  <button type="button" class="go" id="gGo">Continue scanning</button>
+  <button type="button" class="undo" id="gUndo" hidden>Undo this check-in</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+/* ===== YOUR SETTINGS (the ANON key only, never the service_role key) ===== */
+const SB_URL = 'https://wwxqphxhdrhcusvjffka.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3eHFwaHhoZHJoY3VzdmpmZmthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDMxMTYsImV4cCI6MjEwOTE3OTExNn0.Ltw3iL2EeX3E-utG66gRE2r-MtBeNQ1IJEhpy4mY730';
+/* ========================================================================= */
+
+const $ = s => document.querySelector(s);
+const token = (new URLSearchParams(location.search).get('s') || '').trim();
+const KEY = 'scan-session-v1-' + token;
+const LS = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800); };
+
+let sb = null;
+if (window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+
+let S = null;            // { session, scanner, event, expires }
+let roster = [];
+let stream = null, scanning = false, busy = false, overlayOpen = false;
+let lastCode = '', lastAt = 0, lastValid = null, cameraRequest = 0;
+const vid = $('#vid');
+
+/* ---------- calling the database with a time limit ---------- */
+async function call(name, args, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 8000);
+  try {
+    const r = await sb.rpc(name, args).abortSignal(ctl.signal);
+    return r;
+  } catch (e) {
+    return { data: null, error: { name: e && e.name, message: (e && e.message) || 'network' } };
+  } finally { clearTimeout(t); }
+}
+const isExpired = e => !!e && /session expired/i.test(e.message || '');
+const isNet = e => !!e && (e.name === 'AbortError' || /fetch|network|abort|load failed|timed? ?out|offline/i.test(e.message || ''));
+
+/* ---------- sign in ---------- */
+function showLogin(text) {
+  stopCam();
+  S = null; roster = [];
+  $('#app').hidden = true; $('#login').hidden = false;
+  $('#lmsg').textContent = text || '';
+  $('#pw').value = '';
+  if (!token) { $('#lmsg').textContent = 'This link is not complete. Ask the event planner for your scanner link.'; $('#lbtn').disabled = true; }
+}
+function showApp() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#evName').textContent = S.event || 'Event';
+  $('#scName').textContent = 'Scanner: ' + (S.scanner || '');
+  stats();
+}
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!sb) { $('#lmsg').textContent = 'The page could not load. Check your internet and reload.'; return; }
+  $('#lmsg').textContent = ''; $('#lbtn').disabled = true;
+  const { data, error } = await call('scanner_login', { p_token: token, p_password: $('#pw').value }, 10000);
+  $('#lbtn').disabled = !token;
+  if (error) { $('#lmsg').textContent = 'Could not sign in. Check your internet and try again.'; return; }
+  if (!data || !data.ok) { $('#lmsg').textContent = (data && data.error) || 'Could not sign in.'; return; }
+  S = { session: data.session, scanner: data.scanner_name, event: data.event_title, expires: Date.parse(data.expires_at) || 0 };
+  LS.set(KEY, JSON.stringify(S));
+  $('#pw').value = '';
+  showApp();
+  loadRoster();
+});
+$('#out').onclick = () => { LS.del(KEY); showLogin(''); };
+
+/* ---------- guest list (for the counters) ---------- */
+function stats() {
+  const party = r => 1 + (+r.plus_ones || 0);
+  const att = roster.filter(r => r.status === 'attending');
+  $('#sIn').textContent = att.filter(r => r.checked_in).reduce((s, r) => s + party(r), 0);
+  $('#sPass').textContent = att.filter(r => r.checked_in).length;
+  $('#sExp').textContent = att.filter(r => !r.card).reduce((s, r) => s + party(r), 0);
+}
+async function loadRoster() {
+  if (!S || overlayOpen || document.hidden) return;
+  const { data, error } = await call('scanner_roster', { p_session: S.session }, 10000);
+  if (error) {
+    if (isExpired(error)) { LS.del(KEY); showLogin('Your session ended. Please sign in again.'); }
+    else if (isNet(error)) $('#syncNote').textContent = 'No internet right now. Counters may be out of date.';
+    return;
+  }
+  $('#syncNote').textContent = '';
+  if (Array.isArray(data)) { roster = data; stats(); }
+}
+setInterval(loadRoster, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadRoster(); });
+
+/* ---------- the big result screen ---------- */
+const ICONS = { checking: '\u2026', valid: '\u2713', used: '!', invalid: '\u2715', declined: '\u2715' };
+function beep(ok) {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = ok ? 880 : 220; o.connect(g); g.connect(a.destination); g.gain.value = .15; o.start(); o.stop(a.currentTime + (ok ? .12 : .35));
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(ok ? 80 : [120, 60, 120]);
+}
+function paint(type, title, sub) {
+  $('#gov').className = 'gov ' + type;
+  $('#gIc').textContent = ICONS[type] || '!';
+  $('#gT').textContent = title;          // textContent on purpose: guest names are typed by guests
+  $('#gS').textContent = sub || '';
+  $('#gGo').hidden = type === 'checking';
+  $('#gUndo').hidden = !(type === 'valid' && lastValid);
+  $('#gov').hidden = false; overlayOpen = true;
+  if (type !== 'checking') { beep(type === 'valid'); $('#gGo').focus({ preventScroll: true }); }
+}
+function closeOv() {
+  overlayOpen = false; $('#gov').hidden = true; lastAt = Date.now();   // the same pass is ignored for 2.5 s
+}
+$('#gGo').onclick = closeOv;
+$('#gUndo').onclick = async () => {
+  if (!lastValid || !S) return;
+  const code = lastValid;
+  $('#gUndo').hidden = true;
+  const { data, error } = await call('scanner_undo', { p_session: S.session, p_code: code }, 8000);
+  if (error) { toast(isNet(error) ? 'No internet. Undo not done.' : 'Undo failed.'); return; }
+  if (data && data.ok) {
+    const r = roster.find(x => x.code === code); if (r) { r.checked_in = false; r.at = null; }
+    stats(); toast('Check-in undone');
+  } else toast('Could not undo. Ask the planner to do it.');
+  lastValid = null; closeOv();
+};
+
+/* ---------- checking a pass ---------- */
+function codeFrom(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/[?&]c=([A-Za-z0-9]{6,20})/);        // QR holding a pass link
+  return (m ? m[1] : s).toUpperCase();
+}
+async function check(raw) {
+  if (busy || !S) return;
+  const code = codeFrom(raw);
+  if (!code) return;
+  busy = true; lastValid = null;
+  try {
+    if (!/^[A-Z0-9]{6,20}$/.test(code)) { paint('invalid', 'Not a pass', 'This QR code is not valid.'); return; }
+    paint('checking', 'Checking\u2026', 'Please wait');
+    const { data: d, error } = await call('scanner_check_in', { p_session: S.session, p_code: code }, 8000);
+    if (error) {
+      if (isExpired(error)) { closeOv(); LS.del(KEY); showLogin('Your session ended. Please sign in again.'); }
+      else if (isNet(error)) paint('invalid', 'No answer', 'Check the internet, then scan again.');
+      else paint('invalid', 'Error', error.message || 'Something went wrong.');
+      return;
+    }
+    const n = d && d.guests, who = d && d.guest_name;
+    switch (d && d.res) {
+      case 'valid': {
+        lastValid = code;
+        const r = roster.find(x => x.code === code); if (r) { r.checked_in = true; r.at = d.scanned_at; }
+        stats();
+        paint('valid', who, '\u2713 Welcome! Admit ' + n + (n > 1 ? ' guests' : ' guest'));
+        break;
+      }
+      case 'used': {
+        const r = roster.find(x => x.code === code); if (r) { r.checked_in = true; r.at = d.scanned_at; }
+        stats();
+        paint('used', 'Already scanned', who + ' was checked in at ' + new Date(d.scanned_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+        break;
+      }
+      case 'declined': paint('declined', 'Not on the guest list', who + ' declined this invitation.'); break;
+      case 'wrong_event': paint('invalid', 'Wrong event', 'This pass belongs to a different event.'); break;
+      case 'invalid': paint('invalid', 'Invalid pass', 'No guest found for this code.'); break;
+      default: paint('invalid', 'Unknown result', 'Please try again.');
+    }
+  } finally { busy = false; }
+}
+$('#manualGo').onclick = () => { const v = $('#manual').value; if (v) { check(v); $('#manual').value = ''; } };
+$('#manual').addEventListener('keydown', e => { if (e.key === 'Enter') $('#manualGo').click(); });
+
+/* ---------- camera ---------- */
+let detector = null, detecting = false, lastFrame = 0;
+try {
+  if ('BarcodeDetector' in window) {
+    BarcodeDetector.getSupportedFormats().then(f => { if (f.includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] }); }).catch(() => {});
+  }
+} catch (e) {}
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+
+function hit(raw) {
+  const c = codeFrom(raw), now = Date.now();
+  if (!c || overlayOpen || busy) return;
+  if (c === lastCode && now - lastAt < 2500) return;
+  lastCode = c; lastAt = now;
+  check(c);
+}
+function loop() {
+  if (!scanning) return;
+  const now = performance.now();
+  if (!overlayOpen && !busy && now - lastFrame >= 100 && vid.readyState >= 2 && vid.videoWidth) {
+    lastFrame = now;
+    if (detector) {
+      if (!detecting) {
+        detecting = true;
+        detector.detect(vid).then(r => { detecting = false; if (r && r[0]) hit(r[0].rawValue); })
+          .catch(() => { detecting = false; detector = null; });          // fall back to jsQR
+      }
+    } else if (typeof jsQR === 'function') {
+      const w = Math.min(480, vid.videoWidth), h = Math.round(w * vid.videoHeight / vid.videoWidth);
+      cv.width = w; cv.height = h; cx.drawImage(vid, 0, 0, w, h);
+      const img = cx.getImageData(0, 0, w, h), res = jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
+      if (res && res.data) hit(res.data);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+async function startCam() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Camera is unavailable. Type the pass code instead.'); return; }
+  const req = ++cameraRequest;
+  try {
+    const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+    if (req !== cameraRequest) { opened.getTracks().forEach(t => t.stop()); return; }
+    stream = opened; vid.srcObject = stream; await vid.play();
+    scanning = true; $('#camBtn').textContent = 'Stop camera'; requestAnimationFrame(loop);
+  } catch (e) {
+    if (req !== cameraRequest) return;
+    stopCam(); toast('Camera blocked. Allow camera access or type the code.');
+  }
+}
+function stopCam() {
+  cameraRequest++; scanning = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  vid.srcObject = null; $('#camBtn').textContent = 'Start camera';
+}
+$('#camBtn').onclick = () => scanning ? stopCam() : startCam();
+
+/* ---------- start ---------- */
+(function init() {
+  if (!sb) { showLogin('The page could not load. Check your internet and reload.'); return; }
+  try {
+    const saved = JSON.parse(LS.get(KEY) || 'null');
+    if (token && saved && saved.session && saved.expires > Date.now()) { S = saved; showApp(); loadRoster(); return; }
+  } catch (e) {}
+  showLogin('');
+})();
+</script>
+</body>
+</html>
